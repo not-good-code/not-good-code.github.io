@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scratch 3D Engine — Local Asset Converter (Phase 7)</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <span class="dot"></span>
+            <div>
+                <h1>Scratch 3D Asset Converter</h1>
+                <p>100% Browser-Local · Zero Server Uploads · GitHub Pages Ready</p>
+            </div>
+        </div>
+        <nav class="tabs" role="tablist">
+            <button type="button" class="tab active" data-tab="models">3D Models</button>
+            <button type="button" class="tab" data-tab="textures">Textures</button>
+            <button type="button" class="tab" data-tab="anims">Animations</button>
+            <button type="button" class="tab" data-tab="fonts">Fonts</button>
+        </nav>
+        <div class="actions">
+            <button type="button" id="btnSample" class="btn secondary">Load Sample</button>
+            <button type="button" id="btnMerge" class="btn secondary" title="Merge an extra model file onto the active mesh">Merge Mesh…</button>
+            <input id="mergeFileInput" type="file" accept=".obj,.stl,.ply,.gltf,.glb,.fbx" hidden />
+        </div>
+    </header>
+
+    <main class="workspace">
+        <!-- Left Panel: Input & Optimization Settings -->
+        <section class="panel controls">
+            <h2>1. Import &amp; Settings</h2>
+            <button type="button" id="btnSelectFile" class="btn primary full-width">Select File from Computer…</button>
+            <div id="fileStatus" class="file-status">Loaded: Sample (IMP_CRYSTAL)</div>
+            <div id="dropZone" class="dropzone" tabindex="0">
+                <span>Or drag &amp; drop a file here</span>
+                <span id="dropHint">.OBJ, .STL, .PLY, .GLTF, .GLB, ASCII .FBX</span>
+            </div>
+            <input id="fileInput" type="file" accept=".obj,.stl,.ply,.gltf,.glb,.fbx" hidden />
+
+            <div class="field-group">
+                <label for="assetId">Archive Asset ID</label>
+                <input id="assetId" type="text" value="IMP_MODEL" maxlength="24" />
+            </div>
+
+            <div id="modelSettings">
+                <div class="field-row">
+                    <div class="field-group">
+                        <label for="lodSelect">Active LOD</label>
+                        <select id="lodSelect">
+                            <option value="0">LOD 0 (Original)</option>
+                            <option value="1">LOD 1 (Simplified ~50%)</option>
+                            <option value="2">LOD 2 (Low Poly ~25%)</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label for="normRadius">Unit Scale</label>
+                        <input id="normRadius" type="number" value="1.0" min="0.2" max="5" step="0.1" />
+                    </div>
+                </div>
+                <label class="check"><input id="chkNormalize" type="checkbox" checked /> Center &amp; Normalize Scale</label>
+                <label class="check"><input id="chkNormals" type="checkbox" checked /> Recompute Smooth Normals</label>
+                <label class="check"><input id="chkGenUV" type="checkbox" checked /> Auto-Generate UVs if Missing</label>
+                <div class="field-group">
+                    <label for="segSize">Vertices / Segment: <span id="segVal">40</span></label>
+                    <input id="segSize" type="range" min="10" max="80" value="40" />
+                </div>
+            </div>
+
+            <div id="texSettings" class="hidden">
+                <div class="field-group">
+                    <label for="texRes">Target Resolution</label>
+                    <select id="texRes">
+                        <option value="16">16 × 16 (Fastest)</option>
+                        <option value="32" selected>32 × 32 (Balanced)</option>
+                        <option value="64">64 × 64 (Detailed)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="animSettings" class="hidden">
+                <div class="field-row">
+                    <div class="field-group">
+                        <label for="animFps">Bake FPS</label>
+                        <input id="animFps" type="number" value="24" min="5" max="60" />
+                    </div>
+                    <div class="field-group">
+                        <label for="animPrune">Prune Eps</label>
+                        <input id="animPrune" type="number" value="0.02" min="0" max="0.5" step="0.01" />
+                    </div>
+                </div>
+            </div>
+
+            <div id="fontSettings" class="hidden">
+                <div class="field-group">
+                    <label for="fontChars">Glyph Charset</label>
+                    <input id="fontChars" type="text" value="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#~" />
+                </div>
+            </div>
+
+            <div class="stats" id="statsBox">No asset loaded.</div>
+        </section>
+
+        <!-- Center Panel: Live Preview Canvas -->
+        <section class="panel viewport">
+            <div class="panel-header">
+                <h2>2. Interactive Local Preview</h2>
+                <div class="pill-group">
+                    <button type="button" class="pill active" data-vmode="solid">Solid</button>
+                    <button type="button" class="pill" data-vmode="wire">Wire</button>
+                    <button type="button" class="pill" data-vmode="uv">UV</button>
+                    <button type="button" id="btnSpin" class="pill">Spin</button>
+                </div>
+            </div>
+            <canvas id="previewCanvas" width="520" height="380"></canvas>
+            <p class="hint">Drag to orbit · Scroll to zoom · Export stays 100% inside your browser.</p>
+        </section>
+
+        <!-- Right Panel: Validated Segmented Text Export -->
+        <section class="panel exporter">
+            <div class="panel-header">
+                <h2>3. Export to Scratch Archive</h2>
+                <span id="validBadge" class="badge neutral">IDLE</span>
+            </div>
+            <div class="export-actions">
+                <button type="button" id="btnConvert" class="btn primary">Generate Segmented .TXT</button>
+                <button type="button" id="btnCopy" class="btn secondary">Copy</button>
+                <button type="button" id="btnDownload" class="btn secondary">Download .TXT</button>
+            </div>
+            <textarea id="exportOut" readonly spellcheck="false" placeholder="Click 'Generate Segmented .TXT' after loading an asset…"></textarea>
+            <div class="workflow-guide">
+                <strong>Import into Scratch / TurboWarp (Non-Destructive Cache):</strong>
+                <ol>
+                    <li>Right-click <code>ENGINE_IMPORT_CACHE</code> on the Stage list monitor and choose <strong>Import</strong> (existing assets stay untouched).</li>
+                    <li>Click the <strong>Green Flag</strong> (or <strong>Sync Cache</strong> in the Unity Asset Library) to absorb cleanly into <code id="targetListName">ENGINE_ASSET_ARCHIVE</code>.</li>
+                </ol>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/converter.bundle.js"></script>
+</body>
+</html>
